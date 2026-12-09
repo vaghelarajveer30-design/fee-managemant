@@ -202,6 +202,13 @@
                 <div class="receipt-footer-bar">
                     📅 સમયગાળો: <span id="sRPeriodFrom">-</span> થી <span id="sRPeriodTo">-</span>
                 </div>
+                <div id="standaloneUpiPanel" style="display:none;text-align:center;border-top:1px dashed #bbb;margin-top:10px;padding-top:10px;">
+                    <div style="font-weight:bold;color:#1565c0;">📲 UPI દ્વારા બાકી ફી ભરો</div>
+                    <img id="standaloneUpiQr" alt="UPI Payment QR" crossorigin="anonymous" style="width:150px;height:150px;object-fit:contain;margin:6px auto;display:block;">
+                    <div id="standaloneUpiAmount" style="font-weight:bold;color:#d32f2f;"></div>
+                    <div id="standaloneUpiPayee" style="font-size:12px;color:#555;"></div>
+                    <a id="standaloneUpiLink" href="#" style="display:inline-block;margin-top:5px;color:#1565c0;font-weight:bold;">UPI એપમાં પેમેન્ટ ખોલો</a>
+                </div>
                 <div class="receipt-details">
                     <div style="display: flex; justify-content: space-between;">
                         <span>💳 <strong>મોડ:</strong> <span id="sRMode">-</span></span>
@@ -288,7 +295,7 @@
                 <h3 style="font-size:17px;color:#333;margin-bottom:8px;">વિદ્યાર્થીઓની યાદી</h3>
                 <div class="grid-2">
                     <button class="btn btn-blue" style="margin-top:0;" onclick="openAddStudentModal()">➕ નવો વિદ્યાર્થી</button>
-                    <button class="btn btn-gray" style="margin-top:0;" onclick="toggleDashboardSection('dashboardReceiptSearchCard')">🧾 રીસેપ્ટ સર્ચ</button>
+                    <button class="btn btn-gray" style="margin-top:0;" onclick="toggleDashboardSection('dashboardReceiptSearchCard')">🧾 રીસેપ્ટ સર્ચ</button>\n                    <button class="btn btn-orange" style="margin-top:0;" onclick="openGeneralReceipts()">🧾 જનરલ પહોંચ</button>
                 </div>
             </div>
 
@@ -456,6 +463,17 @@
                         <label>ડિફોલ્ટ કોર્સનું નામ</label>
                         <input type="text" id="mDefaultCourse" class="form-control" value="Navoday">
                     </div>
+                    <h4 style="margin-top:12px;color:#1565c0;">📲 ફી પહોંચ માટે UPI પેમેન્ટ</h4>
+                    <div class="form-group">
+                        <label>UPI ID / VPA</label>
+                        <input type="text" id="mUpiId" class="form-control" placeholder="તમારું UPI ID (દા.ત. name@upi)">
+                        <small style="color:#666;">આ ID પર વિદ્યાર્થી/વાલી QR સ્કેન કરીને બાકી ફી ભરી શકશે.</small>
+                    </div>
+                    <div class="form-group">
+                        <label>UPI ખાતાનું નામ</label>
+                        <input type="text" id="mUpiName" class="form-control" placeholder="પેમેન્ટમાં દેખાવાનું નામ">
+                    </div>
+
                     <div class="form-group">
                         <label>ઓનલાઈન ફી પહોંચનું Base URL (લિંક એપ/વેબ માટે)</label>
                         <input type="url" id="mReceiptBaseUrl" class="form-control" placeholder="https://તમારી-site.com/index.html">
@@ -778,7 +796,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <h2 id="profName" style="color:#1565c0;">Ravi</h2>
                     <span id="profStatusBadge" style="background:#2e7d32; color:white; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:bold;">ચાલુ છે</span>
-                </div>
+                </div>\n                <button class="btn btn-orange" onclick="openGeneralReceipts(currentStudent ? currentStudent.id : '')">🧾 આ વિદ્યાર્થીની જનરલ પહોંચ બનાવો</button>
                 <div class="student-info-box">
                     <img id="profPhoto" class="student-info-photo" style="display:none;" alt="વિદ્યાર્થીનો ફોટો">
                     <div class="student-info-grid">
@@ -1100,6 +1118,13 @@
                     <div class="receipt-footer-bar">
                         📅 સમયગાળો: <span id="rPeriodFrom">26-08-2026</span> થી <span id="rPeriodTo">26-08-2026</span>
                     </div>
+                    <div id="receiptUpiPanel" style="display:none;text-align:center;border-top:1px dashed #bbb;margin-top:10px;padding-top:10px;">
+                        <div style="font-weight:bold;color:#1565c0;">📲 UPI દ્વારા બાકી ફી ભરો</div>
+                        <img id="receiptUpiQr" alt="UPI Payment QR" crossorigin="anonymous" style="width:150px;height:150px;object-fit:contain;margin:6px auto;display:block;">
+                        <div id="receiptUpiAmount" style="font-weight:bold;color:#d32f2f;"></div>
+                        <div id="receiptUpiPayee" style="font-size:12px;color:#555;"></div>
+                        <a id="receiptUpiLink" href="#" style="display:inline-block;margin-top:5px;color:#1565c0;font-weight:bold;">UPI એપમાં પેમેન્ટ ખોલો</a>
+                    </div>
                     <div class="receipt-details">
                         <div style="display: flex; justify-content: space-between;">
                             <span>💳 <strong>મોડ:</strong> <span id="rMode">રોકડા/ઓન લાઈન</span></span>
@@ -1172,6 +1197,23 @@
         </div>
     </div>
 
+
+
+    <div id="pageGeneralReceipts" class="container" style="display:none;">
+        <div style="margin-bottom:10px;"><button class="btn btn-gray" style="width:auto;" onclick="navigateTo('pageDashboard')">← હોમ પર પાછા જાઓ</button></div>
+        <div class="card">
+            <h3 style="color:#e65100;">🧾 ઓટોમેટિક જનરલ પહોંચ</h3>
+            <p style="font-size:12px;color:#666;margin:6px 0 10px;">વિદ્યાર્થીના ખાતામાંથી દાખલ તારીખ, ધોરણ, ફીનો સમયગાળો, જમા-બાકી અને આપેલી સ્ટેશનરી આપમેળે લેવામાં આવશે. અહીં કોઈ રકમ કે મહિનો જાતે ભરવાનો નથી.</p>
+            <div class="form-group"><label>વિદ્યાર્થીનું નામ પસંદ કરો</label><select id="grStudent" class="form-control" onchange="updateGeneralReceiptPreview()"></select></div>
+            <div id="grAutoPreview" class="student-info-box" style="font-weight:normal;line-height:1.8;">વિદ્યાર્થી પસંદ કરતાં તેના ખાતાની માહિતી અહીં આપમેળે દેખાશે.</div>
+            <button class="btn btn-green" style="margin-top:10px;" onclick="createGeneralReceipt()">✅ ખાતા પ્રમાણે જનરલ પહોંચ બનાવો</button>
+        </div>
+        <div class="card">
+            <h3 style="color:#1565c0;">📚 તમામ વિદ્યાર્થીઓની જનરલ પહોંચ</h3>
+            <input id="grSearch" class="form-control" placeholder="વિદ્યાર્થીનું નામ / પહોંચ નંબર શોધો" oninput="renderGeneralReceipts()" style="margin:8px 0;">
+            <div id="generalReceiptList"></div>
+        </div>
+    </div>
 
     <div id="stationeryReceiptModal" class="modal-overlay" style="display:none;">
         <div class="modal-box" style="max-width:430px;width:94%;max-height:92vh;overflow-y:auto;padding:12px;">
@@ -1248,6 +1290,8 @@
             defaultStd: "5",
             defaultCourse: "Navoday",
             receiptBaseUrl: "",
+            upiId: "",
+            upiName: "",
             password: "",
             appPassword: "",
             nextReceiptNo: 1,
@@ -1262,6 +1306,8 @@
             { id: "s1", name: "Gyan sadhana", costPrice: 200, sellPrice: 350, qty: 41, minQty: 5 },
             { id: "s2", name: "પરીક્ષા પેપર સેટ", costPrice: 90, sellPrice: 150, qty: 25, minQty: 5 }
         ];
+
+        let generalReceipts = [];
 
         let students = [
             { id: "1", name: "Ravi", phone: "9033197515", fatherName: "", motherName: "", birthDate: "", schoolName: "", address: "", photo: "", joinDate: "2026-06-01", course: "Navoday", std: "5", feeType: "માસિક", fee: 350, paid: 0, due: 350, status: "active", stationery: [], receipts: [], feeHistory: [{fromDate:"2026-06-01", fee:350}], attendancePeriods: [{fromDate:"2026-06-01", toDate:null}] }
@@ -1474,6 +1520,8 @@
             document.getElementById('mDefaultStd').value = masterSettings.defaultStd;
             document.getElementById('mDefaultCourse').value = masterSettings.defaultCourse;
             document.getElementById('mReceiptBaseUrl').value = masterSettings.receiptBaseUrl || "";
+            document.getElementById('mUpiId').value = masterSettings.upiId || "";
+            document.getElementById('mUpiName').value = masterSettings.upiName || "";
             if (document.getElementById('mAutoBackup')) document.getElementById('mAutoBackup').checked = !!masterSettings.autoBackup;
             if (document.getElementById('mPassword')) document.getElementById('mPassword').value = masterSettings.password || "";
             renderCourseDivision();
@@ -1604,6 +1652,7 @@ ${serialized}
             document.getElementById('sRDueVal').innerText = '₹' + data.dueVal;
             document.getElementById('sRMode').innerText = data.payMode || "-";
             document.getElementById('sRPayer').innerText = data.payer || "-";
+            renderUpiQr('standaloneUpiPanel','standaloneUpiQr','standaloneUpiAmount','standaloneUpiPayee','standaloneUpiLink',data.upiId,data.upiName,data.dueVal,data.receiptNo);
         }
 
         // WhatsApp linkમાંથી standalone receipt ખોલાય ત્યારે automatic PNG downloadનો પ્રયાસ.
@@ -1886,6 +1935,7 @@ ${serialized}
         function saveLocalData() {
             localStorage.setItem('NNC_storage_initialized', '1');
             localStorage.setItem('NNC_students', JSON.stringify(students));
+            localStorage.setItem('NNC_generalReceipts', JSON.stringify(generalReceipts));
             localStorage.setItem('NNC_stock', JSON.stringify(stockList));
             localStorage.setItem('NNC_expenses', JSON.stringify(expenses));
             localStorage.setItem('NNC_loans', JSON.stringify(loanRecords));
@@ -1906,6 +1956,8 @@ ${serialized}
 
         function loadLocalData() {
             if (localStorage.getItem('NNC_students')) students = JSON.parse(localStorage.getItem('NNC_students'));
+            if (localStorage.getItem('NNC_generalReceipts')) generalReceipts = JSON.parse(localStorage.getItem('NNC_generalReceipts'));
+            if (!Array.isArray(generalReceipts)) generalReceipts = [];
             if (localStorage.getItem('NNC_stock')) stockList = JSON.parse(localStorage.getItem('NNC_stock'));
             stockList.forEach(x=>{ if(x.minQty===undefined) x.minQty=5; });
             if (localStorage.getItem('NNC_expenses')) expenses = JSON.parse(localStorage.getItem('NNC_expenses'));
@@ -2055,8 +2107,10 @@ ${serialized}
             }
 
             // Apply selected restore fields only.
-            if(selectedRestore.includes("students") && Array.isArray(data.students))
+            if(selectedRestore.includes("students") && Array.isArray(data.students)) {
                 students=JSON.parse(JSON.stringify(data.students));
+                generalReceipts=Array.isArray(data.generalReceipts)?JSON.parse(JSON.stringify(data.generalReceipts)):[];
+            }
             if(selectedRestore.includes("stockList") && Array.isArray(data.stockList))
                 stockList=JSON.parse(JSON.stringify(data.stockList));
             if(selectedRestore.includes("expenses") && Array.isArray(data.expenses))
@@ -2088,6 +2142,8 @@ ${serialized}
             if(document.getElementById('mDefaultStd')) document.getElementById('mDefaultStd').value=masterSettings.defaultStd||'5';
             if(document.getElementById('mDefaultCourse')) document.getElementById('mDefaultCourse').value=masterSettings.defaultCourse||'Navoday';
             if(document.getElementById('mReceiptBaseUrl')) document.getElementById('mReceiptBaseUrl').value=masterSettings.receiptBaseUrl||'';
+            if(document.getElementById('mUpiId')) document.getElementById('mUpiId').value=masterSettings.upiId||'';
+            if(document.getElementById('mUpiName')) document.getElementById('mUpiName').value=masterSettings.upiName||'';
             if(document.getElementById('mAutoBackup')) document.getElementById('mAutoBackup').checked=!!masterSettings.autoBackup;
             if(document.getElementById('mPassword')) document.getElementById('mPassword').value=masterSettings.password||'';
 
@@ -2167,6 +2223,7 @@ ${serialized}
             const fullUrl = `${dbUrl}/backup.json`;
             const payload = {
                 students: students,
+                generalReceipts: generalReceipts,
                 stockList: stockList,
                 expenses: expenses,
                 loanRecords: loanRecords,
@@ -2643,7 +2700,7 @@ ${serialized}
                 rFeatureSource.style.display='none';
                 rFeatureSource=null; rFeatureHome=null;
             }
-            ['pageDashboard', 'pageRFeature', 'pageAddStudent', 'pageMasterSettings', 'pageCourseDivision', 'pageStationeryReport', 'pageStationeryStock', 'pageStationerySale', 'pageStationerySalesReport', 'pageStationeryProfit', 'pageAdminExpense', 'pageLoans', 'pagePreviousYearDue', 'pageFeeReports', 'pageFinancialDashboard', 'pageProfitLoss', 'pageStudentDetails'].forEach(p => {
+            ['pageDashboard', 'pageRFeature', 'pageAddStudent', 'pageMasterSettings', 'pageCourseDivision', 'pageStationeryReport', 'pageStationeryStock', 'pageStationerySale', 'pageStationerySalesReport', 'pageStationeryProfit', 'pageAdminExpense', 'pageLoans', 'pagePreviousYearDue', 'pageFeeReports', 'pageFinancialDashboard', 'pageProfitLoss', 'pageStudentDetails', 'pageGeneralReceipts'].forEach(p => {
                 document.getElementById(p).style.display = 'none';
             });
             document.getElementById(pageId).style.display = 'block';
@@ -4221,7 +4278,7 @@ ${serialized}
         }
 
         function receiptPublicData(receiptObj) {
-            return {receiptNo:receiptObj.receiptNo || '',receiptType:receiptObj.receiptType || '',name:currentStudent.name,std:currentStudent.std,course:currentStudent.course,phone:currentStudent.phone,date:receiptObj.date,fromDate:receiptObj.fromDate,toDate:receiptObj.toDate,tuitionFee:receiptObj.tuitionFee,statFee:receiptObj.statFee,grandTotal:receiptObj.grandTotal,paidVal:receiptObj.paidVal,discountVal:receiptObj.discountVal||0,dueVal:receiptObj.dueVal,payMode:receiptObj.payMode,payer:receiptObj.payer,months:receiptObj.months||[],stationeryItems:receiptObj.stationeryItems||[]};
+            return {receiptNo:receiptObj.receiptNo || '',receiptType:receiptObj.receiptType || '',name:currentStudent.name,std:currentStudent.std,course:currentStudent.course,phone:currentStudent.phone,date:receiptObj.date,fromDate:receiptObj.fromDate,toDate:receiptObj.toDate,tuitionFee:receiptObj.tuitionFee,statFee:receiptObj.statFee,grandTotal:receiptObj.grandTotal,paidVal:receiptObj.paidVal,discountVal:receiptObj.discountVal||0,dueVal:receiptObj.dueVal,payMode:receiptObj.payMode,payer:receiptObj.payer,upiId:receiptObj.upiId||masterSettings.upiId||'',upiName:receiptObj.upiName||masterSettings.upiName||'',months:receiptObj.months||[],stationeryItems:receiptObj.stationeryItems||[]};
         }
 
         async function publishReceiptAndGetLink(receiptObj) {
@@ -4320,6 +4377,31 @@ ${serialized}
             return n;
         }
 
+        function buildUpiPaymentUri(upiId, upiName, amount, receiptNo) {
+            const pa = String(upiId || '').trim();
+            const amt = Math.max(0, Number(amount) || 0);
+            if (!pa || amt <= 0) return '';
+            const params = new URLSearchParams({pa, pn: String(upiName || 'Fee Payment').trim(), am: amt.toFixed(2), cu: 'INR', tn: `Fee Receipt ${receiptNo || ''}`.trim()});
+            return 'upi://pay?' + params.toString();
+        }
+
+        function renderUpiQr(panelId, imageId, amountId, payeeId, linkId, upiId, upiName, amount, receiptNo) {
+            const panel = document.getElementById(panelId);
+            const img = document.getElementById(imageId);
+            const amtEl = document.getElementById(amountId);
+            const payeeEl = document.getElementById(payeeId);
+            const link = document.getElementById(linkId);
+            const uri = buildUpiPaymentUri(upiId, upiName, amount, receiptNo);
+            if (!panel || !img || !link) return;
+            if (!uri) { panel.style.display = 'none'; return; }
+            panel.style.display = 'block';
+            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(uri);
+            amtEl.textContent = 'ચૂકવવાની બાકી રકમ: ₹' + Math.round(Number(amount) || 0);
+            payeeEl.textContent = 'પ્રાપ્તકર્તા: ' + (upiName || upiId) + ' | UPI ID: ' + upiId;
+            link.href = uri;
+            link.textContent = 'UPI એપમાં ₹' + Math.round(Number(amount) || 0) + ' પેમેન્ટ ખોલો';
+        }
+
         function buildReceiptPreview() {
             if (!currentStudent) return;
 
@@ -4369,6 +4451,8 @@ ${serialized}
                 dueVal: dueVal,
                 payMode: payMode,
                 payer: payer,
+                upiId: masterSettings.upiId || '',
+                upiName: masterSettings.upiName || '', 
                 months: receiptType === 'stationery'
                     ? []
                     : tuitionInfo.months.map(m => ({name:m.name, year:m.year, fee:m.fee})),
@@ -4453,6 +4537,7 @@ ${serialized}
             document.getElementById('rDueVal').innerText = '₹' + Math.round(Number(receiptObj.dueVal)||0);
             document.getElementById('rMode').innerText = receiptObj.payMode || '-';
             document.getElementById('rPayer').innerText = receiptObj.payer || '-';
+            renderUpiQr('receiptUpiPanel','receiptUpiQr','receiptUpiAmount','receiptUpiPayee','receiptUpiLink',receiptObj.upiId || masterSettings.upiId,receiptObj.upiName || masterSettings.upiName,receiptObj.dueVal,receiptObj.receiptNo);
 
             const onlineLink = generateReceiptShareableLink(receiptObj);
             document.getElementById('receiptGeneratedUrl').value = onlineLink;
@@ -4572,6 +4657,108 @@ ${serialized}
             }
         }
 
+
+        function openGeneralReceipts(studentId='') {
+            const sel=document.getElementById('grStudent');
+            sel.innerHTML='<option value="">વિદ્યાર્થી પસંદ કરો</option>'+students.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(st=>`<option value="${String(st.id).replace(/"/g,'&quot;')}">${escapeHtml(st.name)} - ધોરણ ${escapeHtml(st.std||'-')}</option>`).join('');
+            if(studentId) sel.value=String(studentId);
+            updateGeneralReceiptPreview();
+            renderGeneralReceipts();
+            navigateTo('pageGeneralReceipts');
+        }
+
+        // વિદ્યાર્થીના મૂળ ખાતામાંથી જ આખો હિસાબ તૈયાર થાય છે.
+        function buildGeneralReceiptData(st){
+            if(!st) return null;
+            normalizeStudentRecords(st);
+            const today=localDateString();
+            const starts=(st.attendancePeriods||[]).map(p=>p.fromDate).filter(Boolean).sort();
+            const from=starts[0] || st.joinDate || today;
+            const info=getReminderFeeInfo(st,from,today);
+            const monthRows=(info.months||[]).map(m=>({
+                name:m.name, year:m.year, fee:Number(m.fee)||0, paid:Number(m.paid)||0,
+                due:Number(m.remaining)||0, cycleFrom:m.cycleFrom||''
+            }));
+            const tuitionTotal=monthRows.reduce((a,m)=>a+m.fee,0);
+            const tuitionPaid=monthRows.reduce((a,m)=>a+m.paid,0);
+            const tuitionDue=Math.max(0,tuitionTotal-tuitionPaid);
+            const stationery=(st.stationery||[]).filter(x=>x && Number(x.price)>0 && (!x.date || x.date<=today)).map(x=>({
+                itemName:x.itemName||'સ્ટેશનરી', qty:Number(x.qty)||1, price:Number(x.price)||0,
+                payType:x.payType||'ઉધાર', date:x.date||''
+            }));
+            const stationeryTotal=stationery.reduce((a,x)=>a+x.price,0);
+            const stationeryPaid=stationery.filter(x=>x.payType==='રોકડ').reduce((a,x)=>a+x.price,0);
+            const stationeryDue=stationery.filter(x=>x.payType==='ઉધાર').reduce((a,x)=>a+x.price,0);
+            const total=tuitionTotal+stationeryTotal;
+            const paid=tuitionPaid+stationeryPaid;
+            const due=Math.max(0,total-paid);
+            const first=monthRows[0], last=monthRows[monthRows.length-1];
+            return {
+                studentId:String(st.id), name:st.name||'', phone:st.phone||'', joinDate:st.joinDate||from,
+                std:st.std||'', course:st.course||'', fromDate:from, toDate:today,
+                fromMonth:first?`${first.name} ${first.year}`:'-', toMonth:last?`${last.name} ${last.year}`:'-',
+                months:monthRows.length, monthRows, monthlyFee:Number(st.fee)||0,
+                feeTotal:tuitionTotal, tuitionPaid, tuitionDue, stationery, stationeryText:stationery.map(x=>`${x.itemName} × ${x.qty} (₹${Math.round(x.price)})`).join(', ')||'કોઈ સ્ટેશનરી નોંધાયેલ નથી',
+                stationeryAmount:stationeryTotal, stationeryPaid, stationeryDue,
+                total, paid, due, date:today
+            };
+        }
+
+        function updateGeneralReceiptPreview(){
+            const st=students.find(x=>String(x.id)===String(document.getElementById('grStudent').value));
+            const box=document.getElementById('grAutoPreview');
+            if(!st){box.innerHTML='વિદ્યાર્થી પસંદ કરતાં તેના ખાતાની માહિતી અહીં આપમેળે દેખાશે.';return;}
+            const r=buildGeneralReceiptData(st);
+            box.innerHTML=`<b>વિદ્યાર્થી:</b> ${escapeHtml(r.name)}<br><b>દાખલ તારીખ:</b> ${r.joinDate?formatDate(r.joinDate):'-'} &nbsp; | &nbsp; <b>ધોરણ:</b> ${escapeHtml(r.std||'-')}<br><b>ફીનો સમયગાળો:</b> ${escapeHtml(r.fromMonth)} થી ${escapeHtml(r.toMonth)} (${r.months} મહિના)<br><b>કુલ માસિક ફી:</b> ₹${Math.round(r.feeTotal)} &nbsp; | &nbsp; <b>જમા:</b> ₹${Math.round(r.tuitionPaid)} &nbsp; | &nbsp; <b>બાકી:</b> ₹${Math.round(r.tuitionDue)}<hr><b>આપેલી સ્ટેશનરી:</b><br>${r.stationery.length?r.stationery.map(x=>`${escapeHtml(x.itemName)} × ${x.qty} — ₹${Math.round(x.price)} (${escapeHtml(x.payType)})`).join('<br>'):'કોઈ સ્ટેશનરી નોંધાયેલ નથી'}<br><b>સ્ટેશનરી કુલ:</b> ₹${Math.round(r.stationeryAmount)}<hr><b>કુલ હિસાબ:</b> ₹${Math.round(r.total)} &nbsp; | &nbsp; <span style="color:#2e7d32">જમા: ₹${Math.round(r.paid)}</span> &nbsp; | &nbsp; <span style="color:#d32f2f">બાકી: ₹${Math.round(r.due)}</span>`;
+        }
+
+        function createGeneralReceipt(){
+            const st=students.find(x=>String(x.id)===String(document.getElementById('grStudent').value));
+            if(!st){alert('કૃપા કરીને વિદ્યાર્થી પસંદ કરો.');return;}
+            const data=buildGeneralReceiptData(st);
+            const rec={...data,id:'GR'+Date.now(),receiptNo:generalReceipts.length?Math.max(...generalReceipts.map(x=>Number(x.receiptNo)||0))+1:1};
+            generalReceipts.unshift(rec);saveLocalData();renderGeneralReceipts();
+            alert('વિદ્યાર્થીના ખાતાની હાલની માહિતી પ્રમાણે જનરલ પહોંચ બની ગઈ છે.');
+            showGeneralReceipt(rec.id);
+        }
+        function renderGeneralReceipts(){
+            const box=document.getElementById('generalReceiptList');if(!box)return;
+            const q=(document.getElementById('grSearch')?.value||'').toLowerCase();
+            const rows=generalReceipts.filter(r=>(r.name||'').toLowerCase().includes(q)||String(r.receiptNo).includes(q));
+            if(!rows.length){box.innerHTML='<p style="color:#777;text-align:center;padding:12px;">હજુ કોઈ જનરલ પહોંચ નથી.</p>';return;}
+            box.innerHTML=rows.map(r=>`<div class="finance-card" style="margin-bottom:8px;">
+                <b>#${r.receiptNo} - ${escapeHtml(r.name)}</b><br><small>${formatDate(r.date)} | ધોરણ ${escapeHtml(r.std||'-')} | ${escapeHtml(r.fromMonth||'')} થી ${escapeHtml(r.toMonth||'')}</small>
+                <div class="grid-2" style="margin-top:7px;"><div class="finance-paid">જમા ફી: ₹${Number(r.paid)||0}</div><div class="finance-due">બાકી ફી: ₹${Number(r.due)||0}</div></div>
+                <div class="grid-3" style="margin-top:7px;">
+                    <button class="small-btn" style="background:#1976d2" onclick="showGeneralReceipt('${r.id}')">👁 જુઓ</button>
+                    <button class="small-btn" style="background:#2e7d32" onclick="printGeneralReceipt('${r.id}')">📄 PDF</button>
+                    <button class="small-btn" style="background:#25D366" onclick="shareGeneralReceipt('${r.id}')">WhatsApp</button>
+                </div>
+                <button class="small-btn" style="background:#d32f2f;margin-top:6px;" onclick="deleteGeneralReceipt('${r.id}')">🗑 પહોંચ કાઢી નાખો</button>
+            </div>`).join('');
+        }
+        function getGeneralReceipt(id){return generalReceipts.find(r=>String(r.id)===String(id));}
+        function showGeneralReceipt(id){
+            const r=getGeneralReceipt(id);if(!r)return;
+            const w=window.open('','_blank');
+            if(!w){alert('પોપ-અપ મંજૂરી આપો અને ફરી પ્રયાસ કરો.');return;}
+            const feeRows=(r.monthRows||[]).map(m=>`<tr><td>${escapeHtml(m.name)} ${m.year}</td><td>₹${Math.round(m.fee)}</td><td>₹${Math.round(m.paid)}</td><td>₹${Math.round(m.due)}</td></tr>`).join('');
+            const stationeryRows=(r.stationery||[]).map(x=>`<tr><td>${escapeHtml(x.itemName)} × ${x.qty}</td><td>${formatDate(x.date)}</td><td>₹${Math.round(x.price)}</td><td>${escapeHtml(x.payType)}</td></tr>`).join('');
+            const html=`<!doctype html><html lang="gu"><head><meta charset="utf-8"><title>જનરલ પહોંચ #${r.receiptNo}</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#222}.paper{max-width:760px;margin:auto;border:2px solid #1565c0;padding:18px}.head{text-align:center;color:#1565c0;border-bottom:2px solid #1565c0;padding-bottom:10px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #aaa;padding:7px;text-align:left}.paid{color:green;font-weight:bold}.due{color:#c62828;font-weight:bold}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.panel{border:1px solid #aaa;padding:10px}@media print{button{display:none}body{padding:0}}</style></head><body><div class="paper" id="receipt"><div class="head"><h2>નિર્મળા નવોદય ક્લાસિસ</h2><h3>જનરલ પહોંચ</h3><b>પહોંચ નં. ${r.receiptNo}</b></div><table><tr><th>વિદ્યાર્થીનું નામ</th><td>${escapeHtml(r.name)}</td><th>તારીખ</th><td>${formatDate(r.date)}</td></tr><tr><th>દાખલ તારીખ</th><td>${r.joinDate?formatDate(r.joinDate):'-'}</td><th>ધોરણ</th><td>${escapeHtml(r.std||'-')}</td></tr><tr><th>કોર્સ</th><td>${escapeHtml(r.course||'-')}</td><th>સમયગાળો</th><td>${formatDate(r.fromDate)} થી ${formatDate(r.toDate)}</td></tr></table><h3>માસિક ફીનો હિસાબ (${r.months||0} મહિના)</h3><table><tr><th>મહિનો</th><th>કુલ ફી</th><th>જમા</th><th>બાકી</th></tr>${feeRows||'<tr><td colspan="4">ફીનો સમયગાળો નોંધાયેલ નથી.</td></tr>'}</table><h3>આપેલી સ્ટેશનરી</h3><table><tr><th>વસ્તુ</th><th>તારીખ</th><th>રકમ</th><th>પ્રકાર</th></tr>${stationeryRows||'<tr><td colspan="4">કોઈ સ્ટેશનરી નોંધાયેલ નથી.</td></tr>'}</table><table><tr><th>કુલ ફી અને સ્ટેશનરી</th><td>₹${Math.round(r.total)}</td></tr><tr><th>કુલ જમા</th><td class="paid">₹${Math.round(r.paid)}</td></tr><tr><th>કુલ બાકી</th><td class="due">₹${Math.round(r.due)}</td></tr></table><div class="cols"><div class="panel"><h3 class="paid">જમા રકમ</h3><h2 class="paid">₹${Math.round(r.paid)}</h2></div><div class="panel"><h3 class="due">બાકી રકમ</h3><h2 class="due">₹${Math.round(r.due)}</h2></div></div><p style="margin-top:24px;text-align:right">સહી / સિક્કો</p></div><p style="text-align:center;margin-top:12px"><button onclick="window.print()">🖨️ પ્રિન્ટ / PDF તરીકે સેવ કરો</button></p></body></html>`;
+            w.document.open();w.document.write(html);w.document.close();
+        }
+        function printGeneralReceipt(id){showGeneralReceipt(id);}
+        function shareGeneralReceipt(id){
+            const r=getGeneralReceipt(id);if(!r)return;
+            const msg=`નિર્મળા નવોદય ક્લાસિસ - જનરલ પહોંચ #${r.receiptNo}\\nવિદ્યાર્થી: ${r.name}\\nદાખલ તારીખ: ${r.joinDate||'-'}\\nધોરણ: ${r.std}\\nમહિના: ${r.fromMonth} થી ${r.toMonth}\\nકુલ: ₹${r.total}\\nજમા ફી: ₹${r.paid}\\nબાકી ફી: ₹${r.due}\\nસ્ટેશનરી: ${r.stationeryText||'-'} (₹${r.stationeryAmount})`;
+            const phone=String(r.phone||'').replace(/\\D/g,'');
+            window.open('https://wa.me/'+(phone?('91'+phone.slice(-10)):'')+'?text='+encodeURIComponent(msg),'_blank');
+        }
+        function deleteGeneralReceipt(id){
+            if(!confirm('આ જનરલ પહોંચ કાયમી કાઢી નાખવી છે?'))return;
+            generalReceipts=generalReceipts.filter(r=>String(r.id)!==String(id));saveLocalData();renderGeneralReceipts();
+        }
+
         function closeCustomModal() {
             document.getElementById('customModal').style.display = 'none';
         }
@@ -4675,6 +4862,8 @@ ${serialized}
             masterSettings.defaultStd = document.getElementById('mDefaultStd').value.trim();
             masterSettings.defaultCourse = document.getElementById('mDefaultCourse').value.trim();
             masterSettings.receiptBaseUrl = document.getElementById('mReceiptBaseUrl').value.trim().replace(/\/$/, '');
+            masterSettings.upiId = document.getElementById('mUpiId').value.trim();
+            masterSettings.upiName = document.getElementById('mUpiName').value.trim();
             masterSettings.password = document.getElementById('mPassword').value;
             masterSettings.autoBackup = !!document.getElementById('mAutoBackup')?.checked;
 
@@ -4691,6 +4880,7 @@ ${serialized}
         function downloadJSONBackup() {
             const data = {
                 students: students,
+                generalReceipts: generalReceipts,
                 stockList: stockList,
                 expenses: expenses,
                 loanRecords: loanRecords,
@@ -4719,6 +4909,7 @@ ${serialized}
                 try {
                     const data = JSON.parse(e.target.result);
                     if (data.students) students = data.students;
+                    if (Array.isArray(data.generalReceipts)) generalReceipts = data.generalReceipts;
                     if (data.stockList) stockList = data.stockList;
                     if (data.expenses) expenses = data.expenses;
                     if (data.loanRecords) loanRecords = data.loanRecords;
