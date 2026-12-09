@@ -1215,6 +1215,16 @@
         </div>
     </div>
 
+    <div id="generalReceiptViewModal" class="modal-overlay" style="display:none;z-index:99999;align-items:flex-start;overflow-y:auto;padding:12px;">
+        <div class="modal-box" style="max-width:780px;width:100%;max-height:none;overflow:visible;padding:12px;background:#fff;">
+            <div style="display:flex;gap:8px;justify-content:flex-end;position:sticky;top:0;background:#fff;padding-bottom:8px;z-index:2;">
+                <button class="btn btn-green" style="width:auto;margin:0;" onclick="printGeneralReceipt()">🖨️ પ્રિન્ટ / PDF</button>
+                <button class="btn btn-gray" style="width:auto;margin:0;" onclick="closeGeneralReceiptView()">✖ બંધ કરો</button>
+            </div>
+            <div id="generalReceiptViewContent"></div>
+        </div>
+    </div>
+
     <div id="stationeryReceiptModal" class="modal-overlay" style="display:none;">
         <div class="modal-box" style="max-width:430px;width:94%;max-height:92vh;overflow-y:auto;padding:12px;">
             <div id="stationeryReceiptPrintArea" style="background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;font-family:Arial,'Noto Sans Gujarati',sans-serif;">
@@ -4272,13 +4282,33 @@ ${serialized}
 
         function makeReceiptId(receiptObj) {
             if (receiptObj.shortId) return String(receiptObj.shortId);
-            const seed = String(receiptObj.id || Date.now()) + '-' + String(currentStudent?.id || '0');
+            const seed = String(receiptObj.id || Date.now()) + '-' + String(receiptObj.studentId || currentStudent?.id || '0');
             let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);}
             return ('R' + (h>>>0).toString(36) + Date.now().toString(36).slice(-4)).slice(0,16);
         }
 
         function receiptPublicData(receiptObj) {
-            return {receiptNo:receiptObj.receiptNo || '',receiptType:receiptObj.receiptType || '',name:currentStudent.name,std:currentStudent.std,course:currentStudent.course,phone:currentStudent.phone,date:receiptObj.date,fromDate:receiptObj.fromDate,toDate:receiptObj.toDate,tuitionFee:receiptObj.tuitionFee,statFee:receiptObj.statFee,grandTotal:receiptObj.grandTotal,paidVal:receiptObj.paidVal,discountVal:receiptObj.discountVal||0,dueVal:receiptObj.dueVal,payMode:receiptObj.payMode,payer:receiptObj.payer,upiId:receiptObj.upiId||masterSettings.upiId||'',upiName:receiptObj.upiName||masterSettings.upiName||'',months:receiptObj.months||[],stationeryItems:receiptObj.stationeryItems||[]};
+            // Receiptના માલિક વિદ્યાર્થીને receiptમાં સાચવેલા studentIdથી શોધો.
+            // currentStudent global પર આધાર રાખવાથી બીજા વિદ્યાર્થીની પહોંચનું નામ/ડેટા ખોટું આવતું હતું.
+            const owner = students.find(st => String(st.id) === String(receiptObj.studentId)) || students.find(st => (st.receipts || []).some(r => r === receiptObj || String(r.id) === String(receiptObj.id))) || currentStudent || {};
+            return {
+                studentId: receiptObj.studentId || owner.id || '',
+                receiptId: receiptObj.id || '',
+                receiptNo: receiptObj.receiptNo || '',
+                receiptType: receiptObj.receiptType || '',
+                name: receiptObj.studentName || owner.name || '',
+                std: receiptObj.studentStd || owner.std || '',
+                course: receiptObj.studentCourse || owner.course || '',
+                phone: receiptObj.studentPhone || owner.phone || '',
+                date: receiptObj.date, fromDate: receiptObj.fromDate, toDate: receiptObj.toDate,
+                tuitionFee: Number(receiptObj.tuitionFee)||0, statFee: Number(receiptObj.statFee)||0,
+                grandTotal: Number(receiptObj.grandTotal)||0, paidVal: Number(receiptObj.paidVal)||0,
+                discountVal: Number(receiptObj.discountVal)||0, dueVal: Number(receiptObj.dueVal)||0,
+                payMode: receiptObj.payMode, payer: receiptObj.payer,
+                upiId: receiptObj.upiId || masterSettings.upiId || '',
+                upiName: receiptObj.upiName || masterSettings.upiName || '',
+                months: receiptObj.months || [], stationeryItems: receiptObj.stationeryItems || []
+            };
         }
 
         async function publishReceiptAndGetLink(receiptObj) {
@@ -4391,11 +4421,14 @@ ${serialized}
             const amtEl = document.getElementById(amountId);
             const payeeEl = document.getElementById(payeeId);
             const link = document.getElementById(linkId);
-            const uri = buildUpiPaymentUri(upiId, upiName, amount, receiptNo);
+            const amt = Math.max(0, Number(amount) || 0);
+            const uri = buildUpiPaymentUri(upiId, upiName, amt, receiptNo);
             if (!panel || !img || !link) return;
             if (!uri) { panel.style.display = 'none'; return; }
             panel.style.display = 'block';
-            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(uri);
+            img.alt = 'ફી પહોંચ #' + String(receiptNo || '') + ' માટે ₹' + Math.round(amt) + ' નો UPI QR';
+            // દરેક પહોંચ માટે અલગ QR payload: UPI ID + ચોક્કસ બાકી રકમ + પહોંચ નંબર.
+            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(uri) + '&receipt=' + encodeURIComponent(String(receiptNo || '')) + '&amount=' + encodeURIComponent(amt.toFixed(2));
             amtEl.textContent = 'ચૂકવવાની બાકી રકમ: ₹' + Math.round(Number(amount) || 0);
             payeeEl.textContent = 'પ્રાપ્તકર્તા: ' + (upiName || upiId) + ' | UPI ID: ' + upiId;
             link.href = uri;
@@ -4438,6 +4471,11 @@ ${serialized}
 
             const newReceipt = {
                 id: receiptId,
+                studentId: currentStudent.id,
+                studentName: currentStudent.name || '',
+                studentStd: currentStudent.std || '',
+                studentCourse: currentStudent.course || '',
+                studentPhone: currentStudent.phone || '',
                 receiptNo: receiptNo,
                 receiptType: receiptType,
                 date: dateVal,
@@ -4738,16 +4776,39 @@ ${serialized}
             </div>`).join('');
         }
         function getGeneralReceipt(id){return generalReceipts.find(r=>String(r.id)===String(id));}
-        function showGeneralReceipt(id){
-            const r=getGeneralReceipt(id);if(!r)return;
-            const w=window.open('','_blank');
-            if(!w){alert('પોપ-અપ મંજૂરી આપો અને ફરી પ્રયાસ કરો.');return;}
+        function buildGeneralReceiptHtml(r){
             const feeRows=(r.monthRows||[]).map(m=>`<tr><td>${escapeHtml(m.name)} ${m.year}</td><td>₹${Math.round(m.fee)}</td><td>₹${Math.round(m.paid)}</td><td>₹${Math.round(m.due)}</td></tr>`).join('');
             const stationeryRows=(r.stationery||[]).map(x=>`<tr><td>${escapeHtml(x.itemName)} × ${x.qty}</td><td>${formatDate(x.date)}</td><td>₹${Math.round(x.price)}</td><td>${escapeHtml(x.payType)}</td></tr>`).join('');
-            const html=`<!doctype html><html lang="gu"><head><meta charset="utf-8"><title>જનરલ પહોંચ #${r.receiptNo}</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#222}.paper{max-width:760px;margin:auto;border:2px solid #1565c0;padding:18px}.head{text-align:center;color:#1565c0;border-bottom:2px solid #1565c0;padding-bottom:10px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #aaa;padding:7px;text-align:left}.paid{color:green;font-weight:bold}.due{color:#c62828;font-weight:bold}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.panel{border:1px solid #aaa;padding:10px}@media print{button{display:none}body{padding:0}}</style></head><body><div class="paper" id="receipt"><div class="head"><h2>નિર્મળા નવોદય ક્લાસિસ</h2><h3>જનરલ પહોંચ</h3><b>પહોંચ નં. ${r.receiptNo}</b></div><table><tr><th>વિદ્યાર્થીનું નામ</th><td>${escapeHtml(r.name)}</td><th>તારીખ</th><td>${formatDate(r.date)}</td></tr><tr><th>દાખલ તારીખ</th><td>${r.joinDate?formatDate(r.joinDate):'-'}</td><th>ધોરણ</th><td>${escapeHtml(r.std||'-')}</td></tr><tr><th>કોર્સ</th><td>${escapeHtml(r.course||'-')}</td><th>સમયગાળો</th><td>${formatDate(r.fromDate)} થી ${formatDate(r.toDate)}</td></tr></table><h3>માસિક ફીનો હિસાબ (${r.months||0} મહિના)</h3><table><tr><th>મહિનો</th><th>કુલ ફી</th><th>જમા</th><th>બાકી</th></tr>${feeRows||'<tr><td colspan="4">ફીનો સમયગાળો નોંધાયેલ નથી.</td></tr>'}</table><h3>આપેલી સ્ટેશનરી</h3><table><tr><th>વસ્તુ</th><th>તારીખ</th><th>રકમ</th><th>પ્રકાર</th></tr>${stationeryRows||'<tr><td colspan="4">કોઈ સ્ટેશનરી નોંધાયેલ નથી.</td></tr>'}</table><table><tr><th>કુલ ફી અને સ્ટેશનરી</th><td>₹${Math.round(r.total)}</td></tr><tr><th>કુલ જમા</th><td class="paid">₹${Math.round(r.paid)}</td></tr><tr><th>કુલ બાકી</th><td class="due">₹${Math.round(r.due)}</td></tr></table><div class="cols"><div class="panel"><h3 class="paid">જમા રકમ</h3><h2 class="paid">₹${Math.round(r.paid)}</h2></div><div class="panel"><h3 class="due">બાકી રકમ</h3><h2 class="due">₹${Math.round(r.due)}</h2></div></div><p style="margin-top:24px;text-align:right">સહી / સિક્કો</p></div><p style="text-align:center;margin-top:12px"><button onclick="window.print()">🖨️ પ્રિન્ટ / PDF તરીકે સેવ કરો</button></p></body></html>`;
-            w.document.open();w.document.write(html);w.document.close();
+            return `<div class="general-receipt-paper" style="max-width:760px;margin:0 auto;border:2px solid #1565c0;padding:16px;color:#222;background:#fff;font-family:Arial,'Noto Sans Gujarati',sans-serif;">
+                <div style="text-align:center;color:#1565c0;border-bottom:2px solid #1565c0;padding-bottom:10px;"><h2>નિર્મળા નવોદય ક્લાસિસ</h2><h3>જનરલ પહોંચ</h3><b>પહોંચ નં. ${r.receiptNo}</b></div>
+                <table style="width:100%;border-collapse:collapse;margin-top:14px;"><tr><th>વિદ્યાર્થીનું નામ</th><td>${escapeHtml(r.name)}</td><th>તારીખ</th><td>${formatDate(r.date)}</td></tr><tr><th>દાખલ તારીખ</th><td>${r.joinDate?formatDate(r.joinDate):'-'}</td><th>ધોરણ</th><td>${escapeHtml(r.std||'-')}</td></tr><tr><th>કોર્સ</th><td>${escapeHtml(r.course||'-')}</td><th>સમયગાળો</th><td>${formatDate(r.fromDate)} થી ${formatDate(r.toDate)}</td></tr></table>
+                <h3>માસિક ફીનો હિસાબ (${r.months||0} મહિના)</h3><table style="width:100%;border-collapse:collapse;"><tr><th>મહિનો</th><th>કુલ ફી</th><th>જમા</th><th>બાકી</th></tr>${feeRows||'<tr><td colspan="4">ફીનો સમયગાળો નોંધાયેલ નથી.</td></tr>'}</table>
+                <h3>આપેલી સ્ટેશનરી</h3><table style="width:100%;border-collapse:collapse;"><tr><th>વસ્તુ</th><th>તારીખ</th><th>રકમ</th><th>પ્રકાર</th></tr>${stationeryRows||'<tr><td colspan="4">કોઈ સ્ટેશનરી નોંધાયેલ નથી.</td></tr>'}</table>
+                <table style="width:100%;border-collapse:collapse;margin-top:12px;"><tr><th>કુલ ફી અને સ્ટેશનરી</th><td>₹${Math.round(r.total)}</td></tr><tr><th>કુલ જમા</th><td style="color:green;font-weight:bold;">₹${Math.round(r.paid)}</td></tr><tr><th>કુલ બાકી</th><td style="color:#c62828;font-weight:bold;">₹${Math.round(r.due)}</td></tr></table>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;"><div style="border:1px solid #aaa;padding:10px;color:green;"><b>જમા રકમ</b><h2>₹${Math.round(r.paid)}</h2></div><div style="border:1px solid #aaa;padding:10px;color:#c62828;"><b>બાકી રકમ</b><h2>₹${Math.round(r.due)}</h2></div></div><p style="margin-top:24px;text-align:right;">સહી / સિક્કો</p></div>`;
         }
-        function printGeneralReceipt(id){showGeneralReceipt(id);}
+        function showGeneralReceipt(id){
+            const r=getGeneralReceipt(id);if(!r)return;
+            const modal=document.getElementById('generalReceiptViewModal');
+            const content=document.getElementById('generalReceiptViewContent');
+            if(!modal||!content){alert('પહોંચ બતાવવાનું પાનું મળ્યું નથી.');return;}
+            content.innerHTML=buildGeneralReceiptHtml(r);
+            modal.style.display='flex';
+        }
+        function closeGeneralReceiptView(){
+            const modal=document.getElementById('generalReceiptViewModal');if(modal)modal.style.display='none';
+            document.body.classList.remove('printing-general-receipt');
+        }
+        function printGeneralReceipt(){
+            const modal=document.getElementById('generalReceiptViewModal');
+            if(!modal||modal.style.display==='none'){alert('પહેલા પહોંચ ખોલો.');return;}
+            let style=document.getElementById('generalReceiptPrintStyle');
+            if(!style){style=document.createElement('style');style.id='generalReceiptPrintStyle';document.head.appendChild(style);}
+            style.textContent='@media print{body.printing-general-receipt *{visibility:hidden!important}body.printing-general-receipt #generalReceiptViewModal,body.printing-general-receipt #generalReceiptViewModal *{visibility:visible!important}body.printing-general-receipt #generalReceiptViewModal{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;padding:0!important;background:#fff!important}body.printing-general-receipt #generalReceiptViewModal .modal-box{max-width:none!important;width:100%!important;box-shadow:none!important;padding:0!important}body.printing-general-receipt #generalReceiptViewModal button{display:none!important}.general-receipt-paper{border:1px solid #333!important;max-width:none!important}}';
+            document.body.classList.add('printing-general-receipt');
+            window.print();
+            setTimeout(()=>document.body.classList.remove('printing-general-receipt'),1000);
+        }
         function shareGeneralReceipt(id){
             const r=getGeneralReceipt(id);if(!r)return;
             const msg=`નિર્મળા નવોદય ક્લાસિસ - જનરલ પહોંચ #${r.receiptNo}\\nવિદ્યાર્થી: ${r.name}\\nદાખલ તારીખ: ${r.joinDate||'-'}\\nધોરણ: ${r.std}\\nમહિના: ${r.fromMonth} થી ${r.toMonth}\\nકુલ: ₹${r.total}\\nજમા ફી: ₹${r.paid}\\nબાકી ફી: ₹${r.due}\\nસ્ટેશનરી: ${r.stationeryText||'-'} (₹${r.stationeryAmount})`;
