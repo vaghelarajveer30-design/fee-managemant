@@ -1048,6 +1048,13 @@
                     <label>ફી ભરનાર નું નામ</label>
                     <input type="text" id="recPayer" class="form-control" placeholder="દા.ત. રવિભાઈ">
                 </div>
+                <div class="form-group" style="background:#f0f7ff;border:1px solid #c7ddf7;border-radius:8px;padding:9px;">
+                    <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:bold;">
+                        <input type="checkbox" id="recShowUpiQr" checked style="width:18px;height:18px;">
+                        📲 બાકી રકમ હોય ત્યારે જ આ પહોંચમાં UPI QR સ્કેનર બતાવો
+                    </label>
+                    <small style="color:#666;display:block;margin-top:5px;">આ વિકલ્પ બંધ કરશો તો આ પહોંચમાં QR નહીં આવે. સંપૂર્ણ જમા પહોંચ (બાકી ₹0) માં QR ક્યારેય દેખાશે નહીં.</small>
+                </div>
 
                 <button class="btn btn-orange" onclick="buildReceiptPreview()" id="btnSaveReceipt">🧾 પહોંચ જનરેટ / સેવ કરો</button>
             </div>
@@ -1662,7 +1669,7 @@ ${serialized}
             document.getElementById('sRDueVal').innerText = '₹' + data.dueVal;
             document.getElementById('sRMode').innerText = data.payMode || "-";
             document.getElementById('sRPayer').innerText = data.payer || "-";
-            renderUpiQr('standaloneUpiPanel','standaloneUpiQr','standaloneUpiAmount','standaloneUpiPayee','standaloneUpiLink',data.upiId,data.upiName,data.dueVal,data.receiptNo);
+            renderUpiQr('standaloneUpiPanel','standaloneUpiQr','standaloneUpiAmount','standaloneUpiPayee','standaloneUpiLink',data.upiId,data.upiName,(data.showUpiQr !== false && Number(data.dueVal) > 0) ? data.dueVal : 0,data.receiptNo);
         }
 
         // WhatsApp linkમાંથી standalone receipt ખોલાય ત્યારે automatic PNG downloadનો પ્રયાસ.
@@ -4211,6 +4218,7 @@ ${serialized}
 
             document.getElementById('recPayMode').value = "રોકડા/ઓન લાઈન";
             document.getElementById('recPayer').value = currentStudent ? currentStudent.name + " ના વાલી" : "";
+            if (document.getElementById('recShowUpiQr')) document.getElementById('recShowUpiQr').checked = true;
             document.getElementById('recPaidInput').value = "0";
             if(document.getElementById('recDiscountInput')) document.getElementById('recDiscountInput').value = "0";
 
@@ -4307,6 +4315,7 @@ ${serialized}
                 payMode: receiptObj.payMode, payer: receiptObj.payer,
                 upiId: receiptObj.upiId || masterSettings.upiId || '',
                 upiName: receiptObj.upiName || masterSettings.upiName || '',
+                showUpiQr: receiptObj.showUpiQr !== false,
                 months: receiptObj.months || [], stationeryItems: receiptObj.stationeryItems || []
             };
         }
@@ -4424,7 +4433,7 @@ ${serialized}
             const amt = Math.max(0, Number(amount) || 0);
             const uri = buildUpiPaymentUri(upiId, upiName, amt, receiptNo);
             if (!panel || !img || !link) return;
-            if (!uri) { panel.style.display = 'none'; return; }
+            if (!uri || amt <= 0) { panel.style.display = 'none'; img.removeAttribute('src'); link.removeAttribute('href'); return; }
             panel.style.display = 'block';
             img.alt = 'ફી પહોંચ #' + String(receiptNo || '') + ' માટે ₹' + Math.round(amt) + ' નો UPI QR';
             // દરેક પહોંચ માટે અલગ QR payload: UPI ID + ચોક્કસ બાકી રકમ + પહોંચ નંબર.
@@ -4490,7 +4499,8 @@ ${serialized}
                 payMode: payMode,
                 payer: payer,
                 upiId: masterSettings.upiId || '',
-                upiName: masterSettings.upiName || '', 
+                upiName: masterSettings.upiName || '',
+                showUpiQr: document.getElementById('recShowUpiQr')?.checked !== false,
                 months: receiptType === 'stationery'
                     ? []
                     : tuitionInfo.months.map(m => ({name:m.name, year:m.year, fee:m.fee})),
@@ -4575,7 +4585,7 @@ ${serialized}
             document.getElementById('rDueVal').innerText = '₹' + Math.round(Number(receiptObj.dueVal)||0);
             document.getElementById('rMode').innerText = receiptObj.payMode || '-';
             document.getElementById('rPayer').innerText = receiptObj.payer || '-';
-            renderUpiQr('receiptUpiPanel','receiptUpiQr','receiptUpiAmount','receiptUpiPayee','receiptUpiLink',receiptObj.upiId || masterSettings.upiId,receiptObj.upiName || masterSettings.upiName,receiptObj.dueVal,receiptObj.receiptNo);
+            renderUpiQr('receiptUpiPanel','receiptUpiQr','receiptUpiAmount','receiptUpiPayee','receiptUpiLink',receiptObj.upiId || masterSettings.upiId,receiptObj.upiName || masterSettings.upiName,(receiptObj.showUpiQr !== false && Number(receiptObj.dueVal) > 0) ? receiptObj.dueVal : 0,receiptObj.receiptNo);
 
             const onlineLink = generateReceiptShareableLink(receiptObj);
             document.getElementById('receiptGeneratedUrl').value = onlineLink;
@@ -4881,6 +4891,7 @@ ${serialized}
             document.getElementById('recDueInput').value = r.dueVal;
             document.getElementById('recPayMode').value = r.payMode;
             document.getElementById('recPayer').value = r.payer;
+            if (document.getElementById('recShowUpiQr')) document.getElementById('recShowUpiQr').checked = r.showUpiQr !== false;
 
             const editType = r.receiptType ||
                 ((Number(r.tuitionFee)||0) > 0 && (Number(r.statFee)||0) > 0 ? 'both' :
