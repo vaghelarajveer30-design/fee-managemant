@@ -1216,9 +1216,11 @@
             <button class="btn btn-green" style="margin-top:10px;" onclick="createGeneralReceipt()">✅ ખાતા પ્રમાણે જનરલ પહોંચ બનાવો</button>
         </div>
         <div class="card">
-            <h3 style="color:#1565c0;">📚 તમામ વિદ્યાર્થીઓની જનરલ પહોંચ</h3>
+            <h3 style="color:#1565c0;">📚 તમામ વિદ્યાર્થીઓની પહોંચ (ફી + જનરલ)</h3>
+            <button class="btn btn-green" style="margin:6px 0;" onclick="printAllCombinedReceipts()">🖨️ તમામ ફી અને જનરલ પહોંચ એકસાથે પ્રિન્ટ / PDF</button>
+            <button class="btn btn-purple" style="margin:6px 0;" onclick="printAllFullyPaidReceipts()">✅ સંપૂર્ણ ફી જમા થયેલી બધી પહોંચ એકસાથે પ્રિન્ટ / PDF</button>
             <input id="grSearch" class="form-control" placeholder="વિદ્યાર્થીનું નામ / પહોંચ નંબર શોધો" oninput="renderGeneralReceipts()" style="margin:8px 0;">
-            <div id="generalReceiptList"></div>
+            <div id="courseReceiptGroups"></div><div id="generalReceiptList"></div>
         </div>
     </div>
 
@@ -4769,21 +4771,153 @@ ${serialized}
             alert('વિદ્યાર્થીના ખાતાની હાલની માહિતી પ્રમાણે જનરલ પહોંચ બની ગઈ છે.');
             showGeneralReceipt(rec.id);
         }
+        function getReceiptCourse(st,r,kind){
+            let course=(r&&r.course)||(r&&r.studentCourse)||'';
+            if(!course&&st&&Array.isArray(st.courseHistory)&&r&&r.date){
+                const d=String(r.date).slice(0,10);
+                const history=st.courseHistory.filter(h=>h&&h.fromDate&&h.course&&String(h.fromDate).slice(0,10)<=d).sort((a,b)=>String(a.fromDate).localeCompare(String(b.fromDate)));
+                if(history.length) course=history[history.length-1].course;
+            }
+            return String(course||(st&&st.course)||'કોર્ષ વગર').trim()||'કોર્ષ વગર';
+        }
         function renderGeneralReceipts(){
             const box=document.getElementById('generalReceiptList');if(!box)return;
-            const q=(document.getElementById('grSearch')?.value||'').toLowerCase();
-            const rows=generalReceipts.filter(r=>(r.name||'').toLowerCase().includes(q)||String(r.receiptNo).includes(q));
-            if(!rows.length){box.innerHTML='<p style="color:#777;text-align:center;padding:12px;">હજુ કોઈ જનરલ પહોંચ નથી.</p>';return;}
-            box.innerHTML=rows.map(r=>`<div class="finance-card" style="margin-bottom:8px;">
-                <b>#${r.receiptNo} - ${escapeHtml(r.name)}</b><br><small>${formatDate(r.date)} | ધોરણ ${escapeHtml(r.std||'-')} | ${escapeHtml(r.fromMonth||'')} થી ${escapeHtml(r.toMonth||'')}</small>
-                <div class="grid-2" style="margin-top:7px;"><div class="finance-paid">જમા ફી: ₹${Number(r.paid)||0}</div><div class="finance-due">બાકી ફી: ₹${Number(r.due)||0}</div></div>
-                <div class="grid-3" style="margin-top:7px;">
-                    <button class="small-btn" style="background:#1976d2" onclick="showGeneralReceipt('${r.id}')">👁 જુઓ</button>
-                    <button class="small-btn" style="background:#2e7d32" onclick="printGeneralReceipt('${r.id}')">📄 PDF</button>
-                    <button class="small-btn" style="background:#25D366" onclick="shareGeneralReceipt('${r.id}')">WhatsApp</button>
-                </div>
-                <button class="small-btn" style="background:#d32f2f;margin-top:6px;" onclick="deleteGeneralReceipt('${r.id}')">🗑 પહોંચ કાઢી નાખો</button>
-            </div>`).join('');
+            const q=(document.getElementById('grSearch')?.value||'').toLowerCase().trim();
+            const rows=[];
+            students.forEach(st=>(st.receipts||[]).forEach(r=>{
+                const hay=[st.name,st.phone,r.receiptNo,r.date,st.course].join(' ').toLowerCase();
+                if(!q||hay.includes(q)) rows.push({kind:'fee',st,r,date:r.date||'',no:r.receiptNo||'',course:getReceiptCourse(st,r,'fee')});
+            }));
+            generalReceipts.forEach(r=>{
+                const st=students.find(x=>String(x.id)===String(r.studentId));
+                const hay=[r.name,r.phone,r.receiptNo,r.date,r.course,st?.course].join(' ').toLowerCase();
+                if(!q||hay.includes(q)) rows.push({kind:'general',st,r,date:r.date||'',no:r.receiptNo||'',course:getReceiptCourse(st,r,'general')});
+            });
+            rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+            const groups={}; rows.forEach(x=>(groups[x.course]||(groups[x.course]=[])).push(x));
+            const courseBox=document.getElementById('courseReceiptGroups');
+            if(courseBox){
+                const courses=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'gu'));
+                courseBox.innerHTML=courses.length?courses.map(c=>{
+                    const enc=encodeURIComponent(c), arr=groups[c];
+                    const fee=arr.filter(x=>x.kind==='fee'), gen=arr.filter(x=>x.kind==='general');
+                    const feePaidRows=fee.filter(x=>(Number(x.r.dueVal)||0)<=0);
+                    const feeDueRows=fee.filter(x=>(Number(x.r.dueVal)||0)>0);
+                    const feePaid=feePaidRows.length;
+                    const feeDue=feeDueRows.length;
+                    const genDueAmount=feeDueRows.reduce((sum,x)=>sum+(Number(x.r.dueVal)||0),0);
+                    return `<details class="finance-card" style="margin:8px 0;border-left:5px solid #6a1b9a;padding:10px;">
+                        <summary style="cursor:pointer;color:#6a1b9a;font-size:17px;font-weight:bold;list-style-position:inside;">📚 ${escapeHtml(c)} <span style="font-size:12px;color:#666;font-weight:normal;">(ફી ${fee.length} | જનરલ ${gen.length})</span></summary>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                          <button class="small-btn" style="background:#1565c0;" onclick="printCourseReceipts('${enc}','general-all')">🧾 જનરલ પહોંચ (${gen.length})</button>
+                          <button class="small-btn" style="background:#d32f2f;" onclick="printCourseReceipts('${enc}','fee-due')">⏳ બાકી ફી પહોંચ (${feeDue})</button>
+                          <div style="background:#fff3e0;color:#9a4d00;border:1px solid #ffcc80;border-radius:8px;padding:10px;text-align:center;font-weight:bold;grid-column:1/-1;">💰 કુલ બાકી રૂપિયા: ₹${Math.round(genDueAmount).toLocaleString('en-IN')}</div>
+                          <button class="small-btn" style="background:#2e7d32;grid-column:1/-1;" onclick="printCourseReceipts('${enc}','fee-paid')">✅ જમા ફી પહોંચ (${feePaid})</button>
+                        </div></details>`;
+                }).join(''):'<p style="color:#777;text-align:center;padding:8px;">કોર્ષ પ્રમાણે પહોંચ ઉપલબ્ધ નથી.</p>';
+            }
+            if(!q){box.innerHTML='<p style="color:#777;text-align:center;padding:10px;">વ્યક્તિગત પહોંચ જોવા માટે ઉપર નામ અથવા પહોંચ નંબર શોધો. કોર્ષના બટન ખોલીને એકસાથે પ્રિન્ટ કરો.</p>';return;}
+            if(!rows.length){box.innerHTML='<p style="color:#777;text-align:center;padding:12px;">આ શોધ માટે કોઈ ફી અથવા જનરલ પહોંચ મળી નથી.</p>';return;}
+            box.innerHTML=rows.map(x=>{
+                const name=x.st?.name||x.r.name||'વિદ્યાર્થી';
+                const type=x.kind==='fee'?'સામાન્ય ફી પહોંચ':'જનરલ પહોંચ';
+                const paid=x.kind==='fee'?Number(x.r.paidVal)||0:Number(x.r.paid)||0;
+                const due=x.kind==='fee'?Number(x.r.dueVal)||0:Number(x.r.due)||0;
+                const id=encodeURIComponent(String(x.r.id));
+                const sid=encodeURIComponent(String(x.st?.id||x.r.studentId||''));
+                const actions=x.kind==='fee'
+                    ? `<button class="small-btn" style="background:#1976d2" onclick="openFeeReceiptFromCombined('${sid}','${id}')">👁 જુઓ</button><button class="small-btn" style="background:#2e7d32" onclick="printStudentCombinedReceipts('${sid}')">📄 વિદ્યાર્થીની બધી પહોંચ PDF</button>`
+                    : `<button class="small-btn" style="background:#1976d2" onclick="showGeneralReceipt('${id}')">👁 જુઓ</button><button class="small-btn" style="background:#2e7d32" onclick="printGeneralReceipt('${id}')">📄 PDF</button><button class="small-btn" style="background:#25D366" onclick="shareGeneralReceipt('${id}')">WhatsApp</button>`;
+                return `<div class="finance-card" style="margin-bottom:8px;border-left:5px solid ${x.kind==='fee'?'#1976d2':'#ef6c00'};">
+                    <b>#${escapeHtml(x.no)} - ${escapeHtml(name)}</b><br><small><b>${type}</b> | ${escapeHtml(x.course)} | ${formatDate(x.date)} | ધોરણ ${escapeHtml(x.st?.std||x.r.std||x.r.studentStd||'-')}</small>
+                    <div class="grid-2" style="margin-top:7px;"><div class="finance-paid">જમા: ₹${Math.round(paid)}</div><div class="finance-due">બાકી: ₹${Math.round(due)}</div></div>
+                    <div class="grid-3" style="margin-top:7px;">${actions}</div>
+                </div>`;
+            }).join('');
+        }
+        function printCourseReceipts(courseEncoded,kind){
+            const course=decodeURIComponent(courseEncoded||''); const html=[];
+            students.forEach(st=>(st.receipts||[]).forEach(r=>{
+                if(getReceiptCourse(st,r,'fee')!==course)return;
+                const due=Number(r.dueVal)||0;
+                if(kind==='fee-paid'&&due>0)return;
+                if(kind==='fee-due'&&due<=0)return;
+                if(kind==='fully-paid'&&due>0)return;
+                if(kind==='general-all'||kind==='general-paid'||kind==='general-due')return;
+                html.push(buildFeeReceiptPrintHtml(st,r));
+            }));
+            generalReceipts.forEach(r=>{
+                const st=students.find(x=>String(x.id)===String(r.studentId));
+                if(getReceiptCourse(st,r,'general')!==course)return;
+                const due=Number(r.due)||0;
+                if(kind==='general-paid'&&due>0)return;
+                if(kind==='general-due'&&due<=0)return;
+                if(kind==='fully-paid'&&due>0)return;
+                if(kind==='fee-paid'||kind==='fee-due')return;
+                html.push(buildGeneralReceiptHtml(r));
+            });
+            if(!html.length){alert('આ પસંદગીમાં કોઈ પહોંચ ઉપલબ્ધ નથી.');return;}
+            openCombinedPrintWindow(html.join(''),course+' - '+kind+' પહોંચ');
+        }
+        function openFeeReceiptFromCombined(studentIdEncoded, receiptIdEncoded){
+            const sid=decodeURIComponent(studentIdEncoded), rid=decodeURIComponent(receiptIdEncoded);
+            const st=students.find(x=>String(x.id)===sid); if(!st){alert('વિદ્યાર્થી મળ્યો નથી.');return;}
+            currentStudent=st; navigateTo('pageStudentDetails');
+            setTimeout(()=>viewReceiptInfo(rid),80);
+        }
+        function buildFeeReceiptPrintHtml(st,r){
+            // જૂની પહોંચને ફરીથી અલગ ફોર્મેટમાં ન બનાવતાં, એપમાં જે મૂળ receiptPrintArea ડિઝાઇન છે તેની જ નકલ બનાવો.
+            const source=document.getElementById('receiptPrintArea');
+            if(!source) return '';
+            const card=source.cloneNode(true);
+            const set=(id,value)=>{const el=card.querySelector('#'+id);if(el)el.textContent=value==null?'':String(value);};
+            set('rReceiptNo',r.receiptNo||'-');
+            set('rName',st.name||r.studentName||'-');
+            set('rStd',st.std||r.studentStd||'-');
+            set('rCourse',st.course||r.studentCourse||'-');
+            set('rPayDate',formatDate(r.date));
+            set('rPeriodFrom',r.fromDate?formatDate(r.fromDate):'-');
+            set('rPeriodTo',r.toDate?formatDate(r.toDate):'-');
+            const type=r.receiptType||((Number(r.tuitionFee)>0&&Number(r.statFee)>0)?'both':(Number(r.statFee)>0?'stationery':'monthly'));
+            const rows=[];let no=1;
+            if(type==='monthly'||type==='both'){
+                if(Array.isArray(r.months)&&r.months.length)r.months.forEach(m=>rows.push(`<tr><td>${no++}</td><td>${escapeHtml(m.name)} ${escapeHtml(m.year||'')}</td><td>₹${Math.round(Number(m.fee)||0)}</td></tr>`));
+                else if(Number(r.tuitionFee)>0)rows.push(`<tr><td>${no++}</td><td>ટ્યુશન ફી</td><td>₹${Math.round(Number(r.tuitionFee)||0)}</td></tr>`);
+            }
+            if(type==='stationery'||type==='both'){
+                (r.stationeryItems||[]).forEach(x=>{const q=Number(x.qty)||1, total=Number(x.price)||((Number(x.unitPrice)||0)*q), unit=Number(x.unitPrice)||(total/q);rows.push(`<tr><td>${no++}</td><td>${escapeHtml(x.itemName||'સ્ટેશનરી')} (${q} × ₹${Math.round(unit)})</td><td>₹${Math.round(total)}</td></tr>`);});
+                if(!(r.stationeryItems||[]).length&&Number(r.statFee)>0)rows.push(`<tr><td>${no++}</td><td>સ્ટેશનરી</td><td>₹${Math.round(Number(r.statFee)||0)}</td></tr>`);
+            }
+            const tbody=card.querySelector('#receiptTableBody');if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="3">કોઈ વિગત નથી.</td></tr>';
+            set('rTotalVal','₹'+Math.round(Number(r.grandTotal)||0));set('rDiscountVal','₹'+Math.round(Number(r.discountVal)||0));set('rPaidVal','₹'+Math.round(Number(r.paidVal)||0));set('rDueVal','₹'+Math.round(Number(r.dueVal)||0));set('rMode',r.payMode||'-');set('rPayer',r.payer||'-');
+            const panel=card.querySelector('#receiptUpiPanel'),img=card.querySelector('#receiptUpiQr'),amt=Number(r.dueVal)||0,upi=r.upiId||masterSettings.upiId,upiName=r.upiName||masterSettings.upiName,uri=(r.showUpiQr!==false&&amt>0)?buildUpiPaymentUri(upi,upiName,amt,r.receiptNo):'';
+            if(panel){panel.style.display=uri?'block':'none';if(uri){img.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(uri);img.alt='UPI QR';const a=card.querySelector('#receiptUpiAmount'),pn=card.querySelector('#receiptUpiPayee'),ln=card.querySelector('#receiptUpiLink');if(a)a.textContent='ચૂકવવાની બાકી રકમ: ₹'+Math.round(amt);if(pn)pn.textContent='પ્રાપ્તકર્તા: '+(upiName||upi)+' | UPI ID: '+upi;if(ln){ln.href=uri;ln.textContent='UPI એપમાં ₹'+Math.round(amt)+' પેમેન્ટ ખોલો';}}}
+            return card.outerHTML;
+        }
+        function openCombinedPrintWindow(html,title){
+            const w=window.open('','_blank'); if(!w){alert('પ્રિન્ટ પેજ ખોલવા માટે બ્રાઉઝરમાં Pop-up પરવાનગી આપો.');return;}
+            w.document.open();w.document.write(`<!doctype html><html lang="gu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:Arial,'Noto Sans Gujarati',sans-serif;margin:12px;color:#222}.print-receipt,.general-receipt-paper{page-break-after:always;margin:0 auto 18px;max-width:760px;padding:14px;border:1.5px solid #333;background:#fff}header{text-align:center;border-bottom:2px solid #1976d2;padding-bottom:8px;margin-bottom:10px}h2{margin:3px}h3{margin:4px}.receipt-card{border:2px solid #1976d2;border-radius:8px;overflow:hidden;background:#fff;margin:10px auto;max-width:760px}.receipt-header{background:#1976d2;color:white;text-align:center;padding:8px;font-size:16px;font-weight:bold}.receipt-user-info{background:#f0f4f8;padding:8px 12px;font-size:13px;color:#1a237e;border-bottom:1px solid #dcdcdc}.receipt-footer-bar{background:#e8f0fe;color:#1565c0;text-align:center;padding:6px;font-weight:bold;font-size:13px;border-top:1px solid #dcdcdc;border-bottom:1px solid #dcdcdc}.receipt-details{padding:8px 12px;font-size:13px;color:#333;line-height:1.6}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #777;padding:6px;text-align:left;font-size:13px}.totals{max-width:430px;margin-left:auto}.sign{text-align:right;margin-top:28px}.general-receipt-paper{max-width:none!important}button{padding:8px 14px}@media print{.no-print{display:none!important}body{margin:0}.print-receipt,.general-receipt-paper{break-after:page;page-break-after:always}}</style></head><body><div class="no-print" style="text-align:center;margin-bottom:12px"><button onclick="window.print()">🖨️ પ્રિન્ટ / PDF સેવ કરો</button></div>${html}</body></html>`);w.document.close();setTimeout(()=>{try{w.focus();}catch(e){}},300);
+        }
+        function printStudentCombinedReceipts(studentIdEncoded){
+            const sid=decodeURIComponent(studentIdEncoded);const st=students.find(x=>String(x.id)===sid);if(!st){alert('વિદ્યાર્થી મળ્યો નથી.');return;}
+            const fee=(st.receipts||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(r=>buildFeeReceiptPrintHtml(st,r));
+            const general=generalReceipts.filter(r=>String(r.studentId)===sid).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(r=>buildGeneralReceiptHtml(r));
+            const html=[...fee,...general].join('');if(!html){alert('આ વિદ્યાર્થીની કોઈ પહોંચ ઉપલબ્ધ નથી.');return;}
+            openCombinedPrintWindow(html,st.name+' - બધી પહોંચ');
+        }
+        function printAllCombinedReceipts(){
+            const html=[];
+            students.forEach(st=>(st.receipts||[]).forEach(r=>html.push(buildFeeReceiptPrintHtml(st,r))));
+            generalReceipts.forEach(r=>html.push(buildGeneralReceiptHtml(r)));
+            if(!html.length){alert('હજુ કોઈ પહોંચ ઉપલબ્ધ નથી.');return;}
+            openCombinedPrintWindow(html.join(''),'તમામ વિદ્યાર્થીઓની પહોંચ');
+        }
+        function printAllFullyPaidReceipts(){
+            const html=[];
+            students.forEach(st=>(st.receipts||[]).forEach(r=>{if((Number(r.dueVal)||0)<=0)html.push(buildFeeReceiptPrintHtml(st,r));}));
+            generalReceipts.forEach(r=>{if((Number(r.due)||0)<=0)html.push(buildGeneralReceiptHtml(r));});
+            if(!html.length){alert('સંપૂર્ણ જમા થયેલી કોઈ પહોંચ ઉપલબ્ધ નથી.');return;}
+            openCombinedPrintWindow(html.join(''),'સંપૂર્ણ ફી જમા થયેલી બધી પહોંચ');
         }
         function getGeneralReceipt(id){return generalReceipts.find(r=>String(r.id)===String(id));}
         function buildGeneralReceiptHtml(r){
@@ -4809,7 +4943,8 @@ ${serialized}
             const modal=document.getElementById('generalReceiptViewModal');if(modal)modal.style.display='none';
             document.body.classList.remove('printing-general-receipt');
         }
-        function printGeneralReceipt(){
+        function printGeneralReceipt(id){
+            if(id){const rec=getGeneralReceipt(decodeURIComponent(String(id)));if(!rec){alert('જનરલ પહોંચ મળી નથી.');return;}openCombinedPrintWindow(buildGeneralReceiptHtml(rec),'જનરલ પહોંચ');return;}
             const modal=document.getElementById('generalReceiptViewModal');
             if(!modal||modal.style.display==='none'){alert('પહેલા પહોંચ ખોલો.');return;}
             let style=document.getElementById('generalReceiptPrintStyle');
