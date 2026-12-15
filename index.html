@@ -1169,6 +1169,7 @@
                 </div>
 
                 <div style="margin-top: 15px;">
+                    <button id="btnPrintFeeAndGeneralTogether" class="btn btn-purple" type="button" style="margin-bottom:8px;" onclick="printCurrentFeeAndGeneralReceipt()">🖨️ ફી + જનરલ પહોંચ એકસાથે પ્રિન્ટ / PDF</button>
                     <div class="grid-2">
                         <button id="btnDownloadImageLink" class="btn btn-green" type="button" onclick="downloadImageDirectly()">📥 ડાઉનલોડ ઈમેજ</button>
                                             </div>
@@ -4580,7 +4581,29 @@ ${serialized}
             displayReceiptDataInPreview(newReceipt);
         }
 
+        function printCurrentFeeAndGeneralReceipt() {
+            if (!currentStudent) { alert('વિદ્યાર્થી પસંદ કરો.'); return; }
+            const preview = document.getElementById('receiptPrintArea');
+            const receiptId = preview ? String(preview.dataset.receiptId || '') : '';
+            const feeReceipt = (currentStudent.receipts || []).find(r => String(r.id) === receiptId);
+            if (!feeReceipt) { alert('હાલની ફી પહોંચ મળી નથી. પહેલા ફી પહોંચ જનરેટ કરો અથવા ખોલો.'); return; }
+            const generalReceipt = generalReceipts.find(r =>
+                String(r.sourceFeeReceiptId || '') === String(feeReceipt.id) ||
+                String(r.id || '') === String(feeReceipt.autoGeneralReceiptId || '')
+            );
+            const feeHtml = buildFeeReceiptPrintHtml(currentStudent, feeReceipt);
+            const generalHtml = generalReceipt ? buildGeneralReceiptHtml(generalReceipt) : '';
+            if (!feeHtml) { alert('ફી પહોંચ તૈયાર થઈ નથી.'); return; }
+            if (!generalHtml) {
+                alert('આ ફી પહોંચ સાથે જનરલ પહોંચ જોડાયેલી નથી. ફી પહોંચ ફરીથી સેવ કરો જેથી જનરલ પહોંચ આપમેળે બને.');
+                return;
+            }
+            openCombinedPrintWindow(feeHtml + generalHtml, currentStudent.name + ' - ફી અને જનરલ પહોંચ');
+        }
+
         function displayReceiptDataInPreview(receiptObj) {
+            const receiptPreview = document.getElementById('receiptPrintArea');
+            if (receiptPreview) receiptPreview.dataset.receiptId = String(receiptObj.id || '');
             document.getElementById('rReceiptNo').innerText = receiptObj.receiptNo || '-';
             document.getElementById('rName').innerText = currentStudent.name;
             document.getElementById('rStd').innerText = currentStudent.std;
