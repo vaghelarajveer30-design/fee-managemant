@@ -59,6 +59,16 @@
         .receipt-card { border: 2px solid #1976d2; border-radius: 8px; overflow: hidden; background: #fff; margin-top: 10px; }
         .receipt-header { background: #1976d2; color: white; text-align: center; padding: 8px; font-size: 16px; font-weight: bold; }
         .receipt-user-info { background-color: #f0f4f8; padding: 8px 12px; font-size: 13px; color: #1a237e; border-bottom: 1px solid #dcdcdc; }
+        .receipt-info-layout{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;}
+        .receipt-info-main{flex:1;min-width:0;line-height:1.55;}
+        .receipt-qr-inline{flex:0 0 88px;width:88px;max-width:88px;text-align:center;border-left:1px dashed #b8c7d8;padding-left:6px;box-sizing:border-box;}
+        .receipt-qr-inline img{width:68px!important;height:68px!important;max-width:100%;object-fit:contain;margin:2px auto!important;display:block;}
+        .receipt-qr-inline .qr-small-title{font-size:9px;line-height:1.2;font-weight:bold;color:#1565c0;}
+        .receipt-qr-inline .qr-small-amount{font-size:10px;line-height:1.2;font-weight:bold;color:#d32f2f;overflow-wrap:anywhere;}
+        .receipt-qr-inline .qr-small-payee{font-size:8px;line-height:1.15;color:#555;overflow-wrap:anywhere;}
+        .receipt-qr-inline a{font-size:8px!important;line-height:1.1!important;margin-top:2px!important;display:block!important;}
+        @media(max-width:420px){.receipt-qr-inline{flex-basis:78px;width:78px;max-width:78px;padding-left:4px}.receipt-qr-inline img{width:60px!important;height:60px!important}.receipt-user-info{padding:6px 7px;font-size:12px;}}
+        @media print{.receipt-qr-inline{break-inside:avoid;} .receipt-qr-inline img{width:62px!important;height:62px!important;}}
         .receipt-footer-bar { background-color: #e8f0fe; color: #1565c0; text-align: center; padding: 6px; font-weight: bold; font-size: 13px; border-top: 1px solid #dcdcdc; border-bottom: 1px solid #dcdcdc; }
         .receipt-details { padding: 8px 12px; font-size: 13px; color: #333; line-height: 1.6; }
 
@@ -164,11 +174,20 @@
             <div class="receipt-card" id="standalonePrintArea">
                 <div class="receipt-header">નિર્મળા નવોદય ક્લાિસિસ</div>
                 <div class="receipt-user-info">
-                    <div><strong>🧾 પહોંચ નં.:</strong> <span id="sRReceiptNo">-</span> &nbsp; | &nbsp; <strong>👤 વિદ્યાર્થીનું નામ:</strong> <span id="sRName">-</span></div>
-                    <div style="margin-top: 4px;">
-                        <strong>ધોરણ:</strong> <span id="sRStd">-</span> | 
-                        <strong>કોર્સ:</strong> <span id="sRCourse">-</span> | 
-                        📅 <strong>તારીખ:</strong> <span id="sRPayDate">-</span>
+                    <div class="receipt-info-layout">
+                        <div class="receipt-info-main">
+                            <div><strong>🧾 પહોંચ નં.:</strong> <span id="sRReceiptNo">-</span></div>
+                            <div><strong>👤 વિદ્યાર્થીનું નામ:</strong> <span id="sRName">-</span></div>
+                            <div><strong>ધોરણ:</strong> <span id="sRStd">-</span> | <strong>કોર્સ:</strong> <span id="sRCourse">-</span></div>
+                            <div>📅 <strong>તારીખ:</strong> <span id="sRPayDate">-</span></div>
+                        </div>
+                        <div id="standaloneUpiPanel" class="receipt-qr-inline" style="display:none;">
+                            <div class="qr-small-title">📲 UPI પેમેન્ટ</div>
+                            <img id="standaloneUpiQr" alt="UPI Payment QR" crossorigin="anonymous">
+                            <div id="standaloneUpiAmount" class="qr-small-amount"></div>
+                            <div id="standaloneUpiPayee" class="qr-small-payee"></div>
+                            <a id="standaloneUpiLink" href="#">પેમેન્ટ કરો</a>
+                        </div>
                     </div>
                 </div>
                 <table>
@@ -201,13 +220,6 @@
                 </table>
                 <div class="receipt-footer-bar">
                     📅 સમયગાળો: <span id="sRPeriodFrom">-</span> થી <span id="sRPeriodTo">-</span>
-                </div>
-                <div id="standaloneUpiPanel" style="display:none;text-align:center;border-top:1px dashed #bbb;margin-top:10px;padding-top:10px;">
-                    <div style="font-weight:bold;color:#1565c0;">📲 UPI દ્વારા બાકી ફી ભરો</div>
-                    <img id="standaloneUpiQr" alt="UPI Payment QR" crossorigin="anonymous" style="width:150px;height:150px;object-fit:contain;margin:6px auto;display:block;">
-                    <div id="standaloneUpiAmount" style="font-weight:bold;color:#d32f2f;"></div>
-                    <div id="standaloneUpiPayee" style="font-size:12px;color:#555;"></div>
-                    <a id="standaloneUpiLink" href="#" style="display:inline-block;margin-top:5px;color:#1565c0;font-weight:bold;">UPI એપમાં પેમેન્ટ ખોલો</a>
                 </div>
                 <div class="receipt-details">
                     <div style="display: flex; justify-content: space-between;">
@@ -1084,14 +1096,24 @@
                     <button class="btn btn-red" style="width: auto; padding: 4px 10px; font-size: 12px; margin-top: 0;" onclick="closePreviewContainer()">❌ બંધ કરો</button>
                 </div>
 
+                <div id="autoGeneralReceiptNotice" style="display:none;background:#e8f5e9;color:#256029;border:1px solid #a5d6a7;border-radius:8px;padding:9px;margin-bottom:8px;font-weight:bold;">✅ આ ફી પહોંચ સાથે વિદ્યાર્થીની જનરલ પહોંચ પણ આપમેળે બની ગઈ છે. <button type="button" class="btn btn-green" style="width:auto;display:inline-block;margin:5px 0 0;padding:6px 10px;font-size:12px;" onclick="showGeneralReceipt(document.getElementById('autoGeneralReceiptNotice').dataset.receiptId)">જનરલ પહોંચ જુઓ</button></div>
                 <div class="receipt-card" id="receiptPrintArea">
                     <div class="receipt-header">નિર્મળા નવોદય ક્લાિસિસ</div>
                     <div class="receipt-user-info">
-                        <div><strong>🧾 પહોંચ નં.:</strong> <span id="rReceiptNo">1</span> &nbsp; | &nbsp; <strong>👤 વિદ્યાર્થીનું નામ:</strong> <span id="rName">Ravi</span></div>
-                        <div style="margin-top: 4px;">
-                            <strong>ધોરણ:</strong> <span id="rStd">5</span> | 
-                            <strong>કોર્સ:</strong> <span id="rCourse">Navoday</span> | 
-                            📅 <strong>તારીખ:</strong> <span id="rPayDate">26-08-2026</span>
+                        <div class="receipt-info-layout">
+                            <div class="receipt-info-main">
+                                <div><strong>🧾 પહોંચ નં.:</strong> <span id="rReceiptNo">1</span></div>
+                                <div><strong>👤 વિદ્યાર્થીનું નામ:</strong> <span id="rName">Ravi</span></div>
+                                <div><strong>ધોરણ:</strong> <span id="rStd">5</span> | <strong>કોર્સ:</strong> <span id="rCourse">Navoday</span></div>
+                                <div>📅 <strong>તારીખ:</strong> <span id="rPayDate">26-08-2026</span></div>
+                            </div>
+                            <div id="receiptUpiPanel" class="receipt-qr-inline" style="display:none;">
+                                <div class="qr-small-title">📲 UPI પેમેન્ટ</div>
+                                <img id="receiptUpiQr" alt="UPI Payment QR" crossorigin="anonymous">
+                                <div id="receiptUpiAmount" class="qr-small-amount"></div>
+                                <div id="receiptUpiPayee" class="qr-small-payee"></div>
+                                <a id="receiptUpiLink" href="#">પેમેન્ટ કરો</a>
+                            </div>
                         </div>
                     </div>
                     <table>
@@ -1124,13 +1146,6 @@
                     </table>
                     <div class="receipt-footer-bar">
                         📅 સમયગાળો: <span id="rPeriodFrom">26-08-2026</span> થી <span id="rPeriodTo">26-08-2026</span>
-                    </div>
-                    <div id="receiptUpiPanel" style="display:none;text-align:center;border-top:1px dashed #bbb;margin-top:10px;padding-top:10px;">
-                        <div style="font-weight:bold;color:#1565c0;">📲 UPI દ્વારા બાકી ફી ભરો</div>
-                        <img id="receiptUpiQr" alt="UPI Payment QR" crossorigin="anonymous" style="width:150px;height:150px;object-fit:contain;margin:6px auto;display:block;">
-                        <div id="receiptUpiAmount" style="font-weight:bold;color:#d32f2f;"></div>
-                        <div id="receiptUpiPayee" style="font-size:12px;color:#555;"></div>
-                        <a id="receiptUpiLink" href="#" style="display:inline-block;margin-top:5px;color:#1565c0;font-weight:bold;">UPI એપમાં પેમેન્ટ ખોલો</a>
                     </div>
                     <div class="receipt-details">
                         <div style="display: flex; justify-content: space-between;">
@@ -4437,13 +4452,35 @@ ${serialized}
             if (!panel || !img || !link) return;
             if (!uri || amt <= 0) { panel.style.display = 'none'; img.removeAttribute('src'); link.removeAttribute('href'); return; }
             panel.style.display = 'block';
+            panel.classList.add('receipt-qr-inline');
             img.alt = 'ફી પહોંચ #' + String(receiptNo || '') + ' માટે ₹' + Math.round(amt) + ' નો UPI QR';
+            img.style.width = '68px'; img.style.height = '68px'; img.style.objectFit = 'contain';
             // દરેક પહોંચ માટે અલગ QR payload: UPI ID + ચોક્કસ બાકી રકમ + પહોંચ નંબર.
-            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(uri) + '&receipt=' + encodeURIComponent(String(receiptNo || '')) + '&amount=' + encodeURIComponent(amt.toFixed(2));
-            amtEl.textContent = 'ચૂકવવાની બાકી રકમ: ₹' + Math.round(Number(amount) || 0);
-            payeeEl.textContent = 'પ્રાપ્તકર્તા: ' + (upiName || upiId) + ' | UPI ID: ' + upiId;
-            link.href = uri;
-            link.textContent = 'UPI એપમાં ₹' + Math.round(Number(amount) || 0) + ' પેમેન્ટ ખોલો';
+            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(uri) + '&receipt=' + encodeURIComponent(String(receiptNo || '')) + '&amount=' + encodeURIComponent(amt.toFixed(2));
+            amtEl.textContent = 'બાકી ₹' + Math.round(Number(amount) || 0); amtEl.classList.add('qr-small-amount');
+            payeeEl.textContent = (upiName || upiId); payeeEl.classList.add('qr-small-payee');
+            link.href = uri; link.textContent = 'પેમેન્ટ';
+        }
+
+        // દરેક નવી/સુધારેલી ફી પહોંચ સાથે તે જ વિદ્યાર્થીની જનરલ પહોંચ અહીંથી આપમેળે બનાવાય/અપડેટ થાય છે.
+        function upsertAutoGeneralReceiptForFeeReceipt(st, feeReceipt) {
+            if (!st || !feeReceipt) return null;
+            const data = buildGeneralReceiptData(st);
+            if (!data) return null;
+            data.date = feeReceipt.date || localDateString();
+            data.sourceFeeReceiptId = String(feeReceipt.id);
+            data.autoGeneratedFromFeeReceipt = true;
+            let existing = generalReceipts.find(x => x && x.autoGeneratedFromFeeReceipt === true && String(x.sourceFeeReceiptId) === String(feeReceipt.id));
+            if (existing) {
+                const keepId = existing.id, keepNo = existing.receiptNo;
+                Object.assign(existing, data, { id: keepId, receiptNo: keepNo });
+            } else {
+                const nextNo = generalReceipts.length ? Math.max(...generalReceipts.map(x => Number(x.receiptNo) || 0)) + 1 : 1;
+                existing = { ...data, id: 'AUTO-GR-' + String(feeReceipt.id), receiptNo: nextNo };
+                generalReceipts.unshift(existing);
+            }
+            feeReceipt.autoGeneralReceiptId = existing.id;
+            return existing;
         }
 
         function buildReceiptPreview() {
@@ -4535,6 +4572,8 @@ ${serialized}
             syncReceiptToPreviousYearDue(currentStudent.id, newReceipt);
             saveLocalData();
             recalculateStudentTotals();
+            const autoGeneralReceipt = upsertAutoGeneralReceiptForFeeReceipt(currentStudent, newReceipt);
+            saveLocalData();
             renderFeeHistoryTable();
             renderDashboard();
             renderPreviousYearDuePage();
@@ -4598,6 +4637,12 @@ ${serialized}
                 }).catch(err => console.warn('Receipt cloud publish:', err.message));
             }
 
+            const autoNotice = document.getElementById('autoGeneralReceiptNotice');
+            if (autoNotice && receiptObj.autoGeneralReceiptId) {
+                autoNotice.dataset.receiptId = String(receiptObj.autoGeneralReceiptId);
+                autoNotice.style.display = 'block';
+            } else if (autoNotice) autoNotice.style.display = 'none';
+            if (typeof renderGeneralReceipts === 'function') renderGeneralReceipts();
             const previewContainer = document.getElementById('previewContainer');
             previewContainer.style.display = 'block';
             previewContainer.scrollIntoView({ behavior: 'smooth' });
@@ -4891,7 +4936,7 @@ ${serialized}
             const tbody=card.querySelector('#receiptTableBody');if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="3">કોઈ વિગત નથી.</td></tr>';
             set('rTotalVal','₹'+Math.round(Number(r.grandTotal)||0));set('rDiscountVal','₹'+Math.round(Number(r.discountVal)||0));set('rPaidVal','₹'+Math.round(Number(r.paidVal)||0));set('rDueVal','₹'+Math.round(Number(r.dueVal)||0));set('rMode',r.payMode||'-');set('rPayer',r.payer||'-');
             const panel=card.querySelector('#receiptUpiPanel'),img=card.querySelector('#receiptUpiQr'),amt=Number(r.dueVal)||0,upi=r.upiId||masterSettings.upiId,upiName=r.upiName||masterSettings.upiName,uri=(r.showUpiQr!==false&&amt>0)?buildUpiPaymentUri(upi,upiName,amt,r.receiptNo):'';
-            if(panel){panel.style.display=uri?'block':'none';if(uri){img.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(uri);img.alt='UPI QR';const a=card.querySelector('#receiptUpiAmount'),pn=card.querySelector('#receiptUpiPayee'),ln=card.querySelector('#receiptUpiLink');if(a)a.textContent='ચૂકવવાની બાકી રકમ: ₹'+Math.round(amt);if(pn)pn.textContent='પ્રાપ્તકર્તા: '+(upiName||upi)+' | UPI ID: '+upi;if(ln){ln.href=uri;ln.textContent='UPI એપમાં ₹'+Math.round(amt)+' પેમેન્ટ ખોલો';}}}
+            if(panel){panel.style.display=uri?'block':'none';if(uri){panel.classList.add('receipt-qr-inline');img.src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(uri);img.alt='UPI QR';img.style.width='68px';img.style.height='68px';img.style.objectFit='contain';const a=card.querySelector('#'+amountId),pn=card.querySelector('#'+payeeId),ln=card.querySelector('#'+linkId);if(a){a.textContent='બાકી ₹'+Math.round(amt);a.classList.add('qr-small-amount');}if(pn){pn.textContent=(upiName||upi);pn.classList.add('qr-small-payee');}if(ln){ln.href=uri;ln.textContent='પેમેન્ટ';}}}
             return card.outerHTML;
         }
         function openCombinedPrintWindow(html,title){
